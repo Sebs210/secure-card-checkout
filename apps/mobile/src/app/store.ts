@@ -14,6 +14,7 @@ import { cartReducer } from '../features/cart/cart.slice';
 import { checkoutReducer } from '../features/checkout/checkout.slice';
 import { productsReducer } from '../features/products/products.slice';
 import { createEncryptTransform } from './encrypt-transform';
+import { checkoutPersistTransform } from './persist-checkout';
 
 export const rootReducer = combineReducers({
   products: productsReducer,
@@ -35,7 +36,9 @@ export function buildStore(encryptionKey: string) {
       // encrypted: it carries the transaction reference, the amounts and the
       // card's brand and last four digits.
       whitelist: ['cart', 'checkout'],
-      transforms: [createEncryptTransform(encryptionKey)],
+      // Order matters: narrow the checkout slice first, then encrypt whatever
+      // survives. Transforms run left to right on the way in.
+      transforms: [checkoutPersistTransform, createEncryptTransform(encryptionKey)],
     },
     rootReducer,
   );

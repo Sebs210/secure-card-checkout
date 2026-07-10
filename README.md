@@ -8,7 +8,7 @@ payment provider's sandbox, and assigns the delivery.
 |---|---|
 | **Backend** | NestJS 11 · TypeScript 5.9 · Prisma 7 · PostgreSQL 17 · hexagonal architecture |
 | **Mobile** | React Native 0.86 · React 19.2 · Redux Toolkit · encrypted persistence |
-| **Tests** | **647 tests.** API 99.53% statements · Mobile 96.75% statements |
+| **Tests** | **659 tests.** API 99.53% statements · Mobile 96.78% statements |
 | **Deployment** | AWS Lambda + Function URL + Neon Postgres — $0/month, permanently |
 
 ---
@@ -18,6 +18,7 @@ payment provider's sandbox, and assigns the delivery.
 - [What it does](#what-it-does)
 - [Running it](#running-it)
 - [Test results](#test-results)
+- [Verified on a device, not just in tests](#verified-on-a-device-not-just-in-tests)
 - [Architecture](#architecture)
 - [The payment flow, and why it is shaped this way](#the-payment-flow-and-why-it-is-shaped-this-way)
 - [Security](#security)
@@ -158,13 +159,13 @@ Every use case and every domain entity is at 100%. The whole business flow runs
 against in-memory repositories and a fake gateway, so the suite finishes in about
 five seconds without Docker.
 
-### Mobile — 337 tests, 20 suites
+### Mobile — 349 tests, 21 suites
 
 ```
 -----------------------------|---------|----------|---------|---------|
 File                         | % Stmts | % Branch | % Funcs | % Lines |
 -----------------------------|---------|----------|---------|---------|
-All files                    |   96.75 |    89.22 |   94.76 |   96.67 |
+All files                    |   96.78 |    89.27 |   94.83 |    96.70 |
  app/encrypt-transform.ts    |     100 |      100 |     100 |     100 |
  app/secure-key.ts           |     100 |      100 |     100 |     100 |
  app/store.ts                |     100 |      100 |     100 |     100 |
@@ -179,8 +180,8 @@ All files                    |   96.75 |    89.22 |   94.76 |   96.67 |
  screens/*                   |   96.42 |    88.23 |   96.15 |   95.94 |
  ui/components/*             |   95.31 |    86.53 |   94.11 |   95.00 |
 -----------------------------|---------|----------|---------|---------|
-Test Suites: 20 passed, 20 total
-Tests:       337 passed, 337 total
+Test Suites: 21 passed, 21 total
+Tests:       349 passed, 349 total
 ```
 
 Some tests worth pointing at:
@@ -196,6 +197,49 @@ Some tests worth pointing at:
   The webhook and the polling reconciliation race on every single payment.
 - **`store.spec.ts`** asserts that what reaches AsyncStorage is ciphertext, and
   that the product id it was given never appears in it.
+
+---
+
+## Verified on a device, not just in tests
+
+The whole flow was driven on an Android emulator (API 35) against the real
+sandbox, and the results checked in Postgres:
+
+```
+Payment approved
+Transaction number  SCC-F0225251-7997-4C8B-AF4D-C9DA6E845230
+Amount              $ 861.300
+Card                VISA •••• 4242
+```
+
+```sql
+-- what the database says about that transaction
+status = APPROVED   totalInCents = 86130000
+card   = {"brand": "VISA", "lastFour": "4242", "installments": 1}
+-- the delivery it produced
+ASSIGNED | buyer@example.com | 2 × KBD-001
+-- stock, which went 11 -> 9
+```
+
+Two things this proved that no unit test could:
+
+**The Android Keystore really does back the AES key.** On first launch,
+`RNKeychainManager` reports `No entry found for service` and then
+`Selected storage: KeystoreAESGCM_NoAuth`.
+
+**The persisted state really is unreadable.** After a force-stop the cart
+survives, and pulling the app's SQLite file off the device shows only ciphertext:
+
+```
+persist:secure-card-checkout -> {"cart":"U2FsdGVkX1/TqcjuZ4B7zTVxcnk…",
+                                 "checkout":"U2FsdGVkX19unLvfysGdsRR8…"}
+```
+
+`U2FsdGVk` is base64 for `Salted__`, crypto-js's AES header. Neither
+`prod_keyboard` nor `quantity` appears anywhere in the file.
+
+It also found three defects that 337 passing tests had not — see
+[Things I found along the way](#things-i-found-along-the-way).
 
 ---
 
@@ -453,6 +497,20 @@ would have thought to look for.
 **React Native has no `crypto`.** I grepped `Libraries/Core` rather than trusting
 it. crypto-js 4.2 throws when it finds no CSPRNG, so this would have failed at
 runtime, on device, at the moment the user first opened the app.
+
+Three defects of my own, none of which 337 passing unit tests caught, and all of
+which ten minutes of tapping through the app on a device did:
+
+- **A rejected payment stranded the user on an empty result screen.**
+  `submitPayment.pending` moves the step to `PROCESSING`, which navigates to
+  Result; when the charge was rejected the step fell back to `SUMMARY` and
+  nothing navigated back. The navigator now follows the step in both directions.
+- **Tapping a product card opened the cart**, so tapping a product you had not
+  added yet landed you on "Your cart is empty". The card now adds the product.
+- **The checkout `step` was being persisted**, so the app reopened halfway
+  through a checkout, on a summary screen whose card details had died with the
+  form's local state. Only the payment and its idempotency key are persisted now
+  — which is exactly what the brief asks for and nothing more.
 
 Three defects in the tooling, for anyone hitting the same walls:
 
