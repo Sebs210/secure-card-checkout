@@ -36,6 +36,12 @@ const makeInput = (
     phoneNumber: '3001234567',
     legalId: '1020304050',
   },
+  deliveryAddress: {
+    addressLine: 'Cra 7 # 71-21',
+    city: 'Bogota',
+    region: 'Cundinamarca',
+    postalCode: '110231',
+  },
   card: { brand: 'VISA', lastFour: '4242', installments: 1 },
   baseFee: Money.fromCents(150_000),
   deliveryFee: Money.fromCents(500_000),

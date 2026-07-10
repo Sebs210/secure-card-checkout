@@ -1,3 +1,4 @@
+import { DeliveryAddress } from '../shared/address';
 import {
   AmountBelowMinimumError,
   EmptyCartError,
@@ -45,6 +46,7 @@ export interface TransactionSnapshot {
   totalInCents: number;
   items: TransactionItem[];
   customer: TransactionCustomer;
+  deliveryAddress: DeliveryAddress;
   card: TransactionCard;
   gatewayTransactionId: string | null;
   createdAt: Date;
@@ -56,6 +58,7 @@ export interface CreateTransactionInput {
   reference: string;
   items: TransactionItem[];
   customer: TransactionCustomer;
+  deliveryAddress: DeliveryAddress;
   card: TransactionCard;
   baseFee: Money;
   deliveryFee: Money;
@@ -82,6 +85,7 @@ export class Transaction {
     readonly total: Money,
     readonly items: readonly TransactionItem[],
     readonly customer: TransactionCustomer,
+    readonly deliveryAddress: DeliveryAddress,
     readonly card: TransactionCard,
     private _gatewayTransactionId: string | null,
     readonly createdAt: Date,
@@ -119,6 +123,7 @@ export class Transaction {
       total,
       [...input.items],
       input.customer,
+      input.deliveryAddress,
       input.card,
       null,
       input.createdAt,
@@ -138,6 +143,7 @@ export class Transaction {
       Money.fromCents(snapshot.totalInCents),
       [...snapshot.items],
       snapshot.customer,
+      snapshot.deliveryAddress,
       snapshot.card,
       snapshot.gatewayTransactionId,
       snapshot.createdAt,
@@ -212,6 +218,7 @@ export class Transaction {
       totalInCents: this.total.amountInCents,
       items: [...this.items],
       customer: this.customer,
+      deliveryAddress: this.deliveryAddress,
       card: this.card,
       gatewayTransactionId: this._gatewayTransactionId,
       createdAt: this.createdAt,

@@ -1,11 +1,7 @@
 import { TransactionCustomer, TransactionItem } from '../payment/transaction';
+import { DeliveryAddress } from '../shared/address';
 
-export interface DeliveryAddress {
-  addressLine: string;
-  city: string;
-  region: string;
-  postalCode: string;
-}
+export { DeliveryAddress };
 
 export const DeliveryStatus = {
   ASSIGNED: 'ASSIGNED',
