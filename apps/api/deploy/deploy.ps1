@@ -140,7 +140,7 @@ try {
   if (-not $roleArn -or $roleArn -eq 'None') {
     $trust = '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"lambda.amazonaws.com"},"Action":"sts:AssumeRole"}]}'
     $trustFile = Join-Path $env:TEMP 'scc-trust.json'
-    Set-Content -Path $trustFile -Value $trust -Encoding ascii
+    [System.IO.File]::WriteAllText($trustFile, $trust, (New-Object System.Text.UTF8Encoding $false))
 
     $roleArn = (aws iam create-role --role-name $RoleName `
         --assume-role-policy-document "file://$trustFile" --query 'Role.Arn' --output text)
@@ -166,7 +166,9 @@ try {
   }
   $envJson = (@{ Variables = $envVars } | ConvertTo-Json -Compress)
   $envFile = Join-Path $env:TEMP 'scc-env.json'
-  Set-Content -Path $envFile -Value $envJson -Encoding utf8
+  # Not Set-Content -Encoding utf8: Windows PowerShell 5.1 prepends a byte-order
+  # mark, and the AWS CLI fails to parse the JSON with a BOM in front of it.
+  [System.IO.File]::WriteAllText($envFile, $envJson, (New-Object System.Text.UTF8Encoding $false))
 
   $exists = $false
   try {

@@ -4,8 +4,7 @@ import { Platform } from 'react-native';
  * The deployed backend. Replaced at release time by scripts/set-api-url.mjs, so
  * the APK in artifacts/ points at the cloud API rather than at a laptop.
  */
-export const PRODUCTION_API_URL =
-  'https://replace-me.lambda-url.us-east-1.on.aws';
+export const PRODUCTION_API_URL = 'https://icd2dubh55.execute-api.us-east-1.amazonaws.com';
 
 /**
  * On the Android emulator `localhost` is the emulated device itself; the host

@@ -45,7 +45,8 @@ if (url.protocol !== 'https:') {
 const normalized = `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
 
 const source = readFileSync(CONFIG_PATH, 'utf8');
-const pattern = /^(export const PRODUCTION_API_URL = ')([^']*)(';)$/m;
+// Tolerant of Prettier wrapping the declaration across two lines.
+const pattern = /(export const PRODUCTION_API_URL =\s*')([^']*)(')/;
 
 if (!pattern.test(source)) {
   console.error(`Could not find PRODUCTION_API_URL in ${CONFIG_PATH}`);

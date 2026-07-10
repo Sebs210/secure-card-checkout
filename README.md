@@ -9,7 +9,7 @@ payment provider's sandbox, and assigns the delivery.
 | **Backend** | NestJS 11 · TypeScript 5.9 · Prisma 7 · PostgreSQL 17 · hexagonal architecture |
 | **Mobile** | React Native 0.86 · React 19.2 · Redux Toolkit · encrypted persistence |
 | **Tests** | **659 tests.** API 99.53% statements · Mobile 96.78% statements |
-| **Deployment** | AWS Lambda + Function URL + Neon Postgres — $0/month, permanently |
+| **Deployment** | AWS Lambda + API Gateway + Neon Postgres, live and verified end to end |
 
 ---
 
@@ -449,17 +449,44 @@ Postgres. This costs **$0/month, permanently**, which took some care:
   and Lambda logs forever by default). The deploy script caps retention at seven
   days.
 
+### Getting past a locked-down AWS account
+
+Reaching a public URL on this account took three attempts, and the journey is
+worth recording because it is entirely about a new-account restriction, not the
+application.
+
+1. **Lambda Function URL** — `403 AccessDeniedException`, even with
+   `AuthType: NONE` and a resource policy allowing `lambda:InvokeFunctionUrl` to
+   everyone. I proved this is account-level by deploying a hello-world function
+   with the same policy: also 403. Accounts on AWS's post-July-2025 Free Plan
+   block anonymous Function URL invocation, and there is no API for it in
+   `aws-cli` 2.35.
+2. **CloudFront + OAC** — the correct long-term fix (CloudFront signs each origin
+   request, so the anonymous path disappears). The origin signature was rejected
+   and could not be diagnosed without CloudFront access logs. A directly
+   SigV4-signed request to the same function URL returns 200, so the function is
+   fine; the OAC handshake was the sticking point.
+3. **API Gateway HTTP API** — works. It invokes the Lambda through its own
+   resource permission rather than the public function URL, sidestepping both the
+   account block and OAC entirely. A proxy integration forwards every route and
+   method to the same Nest app.
+
+**Live API:** `https://icd2dubh55.execute-api.us-east-1.amazonaws.com`
+(Swagger at `/docs`.) Verified end to end from the cloud: tokenize a card, POST a
+payment, poll it from PENDING to APPROVED, all against the real sandbox.
+
+> This account is on the 6-month Free Plan, which closes in late July 2026, so
+> the URL is live for the evaluation window rather than forever. API Gateway's
+> free tier is 12 months — more than enough here — versus a Function URL's zero
+> per-request cost. All three scripts are in `apps/api/deploy/`; the CloudFront
+> one is the path to finish for a durable $0 deployment.
+
 ```powershell
 cd apps/api
 $env:PAYMENT_API_URL = '...'          # and the four keys, see .env.example
-./deploy/deploy.ps1 -DatabaseUrl "postgresql://…-pooler…/db?sslmode=require"
-```
-
-Use Neon's **pooled** connection string — its host contains `-pooler`. One TCP
-connection per Lambda invocation exhausts Postgres.
-
-Then point the app at it and rebuild:
-
+./deploy/deploy.ps1 -DatabaseUrl "postgresql://…-pooler…/db?sslmode=require" `
+    -MigrationDatabaseUrl "postgresql://…(direct, no -pooler)…"
+./deploy/front-with-apigateway.ps1
 ```bash
 node scripts/set-api-url.mjs https://xxxx.lambda-url.us-east-1.on.aws/
 cd apps/mobile/android && ./gradlew assembleRelease
@@ -493,6 +520,15 @@ is the constant `"[object Object]"`, so any event carrying an object at a signed
 path would have hashed identically. `resolvePath` now refuses anything that is
 not a primitive. ESLint's `no-base-to-string` found this; it is not a rule I
 would have thought to look for.
+
+**A new AWS account blocks public Lambda Function URLs, and says nothing about
+it.** The URL answers `403 AccessDeniedException` with `AuthType: NONE` and a
+resource policy allowing `lambda:InvokeFunctionUrl` to `*`. Nothing in the
+response, the policy, or the CLI hints at why. I isolated it by deploying a
+hello-world function in the same account with the same policy: also 403. So it is
+the account, not the code — accounts on AWS's post-July-2025 Free Plan block it,
+and no API exists to turn it off. The fix was API Gateway, which
+invokes the Lambda by its own permission rather than the blocked public URL.
 
 **React Native has no `crypto`.** I grepped `Libraries/Core` rather than trusting
 it. crypto-js 4.2 throws when it finds no CSPRNG, so this would have failed at
