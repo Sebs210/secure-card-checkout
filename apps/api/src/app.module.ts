@@ -21,6 +21,7 @@ import { GetCheckoutSessionUseCase } from './application/use-cases/get-checkout-
 import { GetPaymentStatusUseCase } from './application/use-cases/get-payment-status.use-case';
 import { HandleGatewayEventUseCase } from './application/use-cases/handle-gateway-event.use-case';
 import { ListProductsUseCase } from './application/use-cases/list-products.use-case';
+import { QuoteCartUseCase } from './application/use-cases/quote-cart.use-case';
 import { FeePolicy } from './domain/pricing/fee-policy';
 
 import {
@@ -168,6 +169,12 @@ type Config = ConfigService<Environment, true>;
       inject: [UNIT_OF_WORK],
       useFactory: (unitOfWork: UnitOfWork) =>
         new ListProductsUseCase(unitOfWork),
+    },
+    {
+      provide: QuoteCartUseCase,
+      inject: [UNIT_OF_WORK, FeePolicy],
+      useFactory: (unitOfWork: UnitOfWork, feePolicy: FeePolicy) =>
+        new QuoteCartUseCase(unitOfWork, feePolicy),
     },
   ],
 })

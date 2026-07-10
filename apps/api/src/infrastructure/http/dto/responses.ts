@@ -71,6 +71,14 @@ export class PaymentResponse {
   }
 }
 
+export class CartQuoteResponse {
+  @ApiProperty() subtotalInCents!: number;
+  @ApiProperty() baseFeeInCents!: number;
+  @ApiProperty() deliveryFeeInCents!: number;
+  @ApiProperty() totalInCents!: number;
+  @ApiProperty({ example: 'COP' }) currency!: string;
+}
+
 export class CheckoutSessionResponse {
   @ApiProperty() tokenizationUrl!: string;
   @ApiProperty({
