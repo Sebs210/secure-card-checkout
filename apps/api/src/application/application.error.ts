@@ -10,7 +10,10 @@ import { DomainError } from '../domain/shared/domain.error';
 export class GatewayRejectedError extends DomainError {
   readonly code = 'GATEWAY_REJECTED';
 
-  constructor(message: string, readonly cause?: unknown) {
+  constructor(
+    message: string,
+    readonly cause?: unknown,
+  ) {
     super(message);
   }
 }
@@ -25,7 +28,10 @@ export class GatewayRejectedError extends DomainError {
 export class GatewayUnavailableError extends DomainError {
   readonly code = 'GATEWAY_UNAVAILABLE';
 
-  constructor(message: string, readonly cause?: unknown) {
+  constructor(
+    message: string,
+    readonly cause?: unknown,
+  ) {
     super(message);
   }
 }

@@ -65,7 +65,11 @@ describe('Transaction', () => {
         makeInput({
           items: [
             item({ unitPriceInCents: 1_000_000, quantity: 2 }),
-            item({ productId: 'prod_2', unitPriceInCents: 500_000, quantity: 3 }),
+            item({
+              productId: 'prod_2',
+              unitPriceInCents: 500_000,
+              quantity: 3,
+            }),
           ],
         }),
       );
@@ -74,7 +78,9 @@ describe('Transaction', () => {
 
     it('totals the subtotal plus both fees', () => {
       const transaction = Transaction.create(makeInput());
-      expect(transaction.total.amountInCents).toBe(1_000_000 + 150_000 + 500_000);
+      expect(transaction.total.amountInCents).toBe(
+        1_000_000 + 150_000 + 500_000,
+      );
     });
 
     it('rejects an empty cart', () => {
@@ -153,7 +159,11 @@ describe('Transaction', () => {
       transaction.settle(TransactionStatus.APPROVED, 'first', FINALIZED_AT);
 
       const later = new Date('2026-07-10T12:30:00.000Z');
-      const changed = transaction.settle(TransactionStatus.APPROVED, 'second', later);
+      const changed = transaction.settle(
+        TransactionStatus.APPROVED,
+        'second',
+        later,
+      );
 
       expect(changed).toBe(false);
       expect(transaction.statusMessage).toBe('first');

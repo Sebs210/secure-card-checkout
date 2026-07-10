@@ -1,7 +1,7 @@
 import { TransactionCustomer, TransactionItem } from '../payment/transaction';
 import { DeliveryAddress } from '../shared/address';
 
-export { DeliveryAddress };
+export type { DeliveryAddress };
 
 export const DeliveryStatus = {
   ASSIGNED: 'ASSIGNED',

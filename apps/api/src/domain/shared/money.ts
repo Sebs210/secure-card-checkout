@@ -1,7 +1,4 @@
-import {
-  CurrencyMismatchError,
-  InvalidMoneyError,
-} from './domain.error';
+import { CurrencyMismatchError, InvalidMoneyError } from './domain.error';
 
 export type Currency = 'COP';
 
@@ -25,7 +22,9 @@ export class Money {
       );
     }
     if (amountInCents < 0) {
-      throw new InvalidMoneyError(`Amount must not be negative, got ${amountInCents}`);
+      throw new InvalidMoneyError(
+        `Amount must not be negative, got ${amountInCents}`,
+      );
     }
     if (!Number.isSafeInteger(amountInCents)) {
       throw new InvalidMoneyError(`Amount exceeds the safe integer range`);
@@ -39,12 +38,18 @@ export class Money {
 
   add(other: Money): Money {
     this.assertSameCurrency(other);
-    return Money.fromCents(this.amountInCents + other.amountInCents, this.currency);
+    return Money.fromCents(
+      this.amountInCents + other.amountInCents,
+      this.currency,
+    );
   }
 
   subtract(other: Money): Money {
     this.assertSameCurrency(other);
-    return Money.fromCents(this.amountInCents - other.amountInCents, this.currency);
+    return Money.fromCents(
+      this.amountInCents - other.amountInCents,
+      this.currency,
+    );
   }
 
   multiply(factor: number): Money {

@@ -58,11 +58,15 @@ describe('Money', () => {
     });
 
     it('rejects fractional multipliers', () => {
-      expect(() => Money.fromCents(100).multiply(1.5)).toThrow(InvalidMoneyError);
+      expect(() => Money.fromCents(100).multiply(1.5)).toThrow(
+        InvalidMoneyError,
+      );
     });
 
     it('rejects negative multipliers', () => {
-      expect(() => Money.fromCents(100).multiply(-1)).toThrow(InvalidMoneyError);
+      expect(() => Money.fromCents(100).multiply(-1)).toThrow(
+        InvalidMoneyError,
+      );
     });
 
     it('is immutable: operations return a new instance', () => {
@@ -83,12 +87,12 @@ describe('Money', () => {
     });
 
     it('compares magnitudes', () => {
-      expect(Money.fromCents(100).isGreaterThanOrEqual(Money.fromCents(100))).toBe(
-        true,
-      );
-      expect(Money.fromCents(99).isGreaterThanOrEqual(Money.fromCents(100))).toBe(
-        false,
-      );
+      expect(
+        Money.fromCents(100).isGreaterThanOrEqual(Money.fromCents(100)),
+      ).toBe(true);
+      expect(
+        Money.fromCents(99).isGreaterThanOrEqual(Money.fromCents(100)),
+      ).toBe(false);
     });
   });
 

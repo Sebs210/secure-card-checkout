@@ -41,7 +41,10 @@ export class Product {
         `Stock must be a non-negative integer, got ${snapshot.stock}`,
       );
     }
-    if (!Number.isInteger(snapshot.reservedStock) || snapshot.reservedStock < 0) {
+    if (
+      !Number.isInteger(snapshot.reservedStock) ||
+      snapshot.reservedStock < 0
+    ) {
       throw new InvalidStockOperationError(
         `Reserved stock must be a non-negative integer, got ${snapshot.reservedStock}`,
       );

@@ -29,14 +29,16 @@ export class SequentialIdGenerator implements IdGenerator {
   }
 }
 
-export const aProduct = (overrides: Partial<{
-  id: string;
-  sku: string;
-  name: string;
-  priceInCents: number;
-  stock: number;
-  reservedStock: number;
-}> = {}): Product =>
+export const aProduct = (
+  overrides: Partial<{
+    id: string;
+    sku: string;
+    name: string;
+    priceInCents: number;
+    stock: number;
+    reservedStock: number;
+  }> = {},
+): Product =>
   Product.rehydrate({
     id: 'prod_1',
     sku: 'KBD-001',

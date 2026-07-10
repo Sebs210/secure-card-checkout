@@ -70,7 +70,9 @@ describe('HandleGatewayEventUseCase', () => {
   // {"status":"APPROVED"} for their own transaction.
   it('propagates a checksum failure instead of trusting the event', async () => {
     seedPending();
-    gateway.verificationError = new GatewayEventVerificationError('bad checksum');
+    gateway.verificationError = new GatewayEventVerificationError(
+      'bad checksum',
+    );
 
     await expect(useCase.execute(RAW_EVENT)).rejects.toThrow(
       GatewayEventVerificationError,

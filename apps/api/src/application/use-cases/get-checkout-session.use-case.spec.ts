@@ -13,7 +13,9 @@ describe('GetCheckoutSessionUseCase', () => {
   it('hands the app the tokenization endpoint and the public key', async () => {
     const session = await useCase.execute();
 
-    expect(session.tokenizationUrl).toBe('https://gateway.test/v1/tokens/cards');
+    expect(session.tokenizationUrl).toBe(
+      'https://gateway.test/v1/tokens/cards',
+    );
     expect(session.publicKey).toBe('pub_test_key');
   });
 
@@ -40,6 +42,8 @@ describe('GetCheckoutSessionUseCase', () => {
   it('never exposes a private key or secret', async () => {
     const session = await useCase.execute();
 
-    expect(JSON.stringify(session)).not.toMatch(/prv_|integrity|events_secret/i);
+    expect(JSON.stringify(session)).not.toMatch(
+      /prv_|integrity|events_secret/i,
+    );
   });
 });

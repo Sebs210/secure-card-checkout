@@ -9,20 +9,22 @@ describe('FeePolicy', () => {
     expect(policy.feesFor(Money.fromCents(1)).baseFee.amountInCents).toBe(
       FeePolicy.BASE_FEE_IN_CENTS,
     );
-    expect(policy.feesFor(Money.fromCents(threshold)).baseFee.amountInCents).toBe(
-      FeePolicy.BASE_FEE_IN_CENTS,
-    );
+    expect(
+      policy.feesFor(Money.fromCents(threshold)).baseFee.amountInCents,
+    ).toBe(FeePolicy.BASE_FEE_IN_CENTS);
   });
 
   it('charges delivery below the free-shipping threshold', () => {
     const fees = policy.feesFor(Money.fromCents(threshold - 1));
-    expect(fees.deliveryFee.amountInCents).toBe(FeePolicy.DELIVERY_FEE_IN_CENTS);
+    expect(fees.deliveryFee.amountInCents).toBe(
+      FeePolicy.DELIVERY_FEE_IN_CENTS,
+    );
   });
 
   it('ships free exactly at the threshold', () => {
-    expect(policy.feesFor(Money.fromCents(threshold)).deliveryFee.isZero()).toBe(
-      true,
-    );
+    expect(
+      policy.feesFor(Money.fromCents(threshold)).deliveryFee.isZero(),
+    ).toBe(true);
   });
 
   it('ships free above the threshold', () => {

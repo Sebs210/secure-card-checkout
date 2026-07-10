@@ -18,7 +18,10 @@ import {
   FixedClock,
   SequentialIdGenerator,
 } from '../testing/test-doubles';
-import { CreatePaymentCommand, CreatePaymentUseCase } from './create-payment.use-case';
+import {
+  CreatePaymentCommand,
+  CreatePaymentUseCase,
+} from './create-payment.use-case';
 import { FinalizeTransactionUseCase } from './finalize-transaction.use-case';
 
 const NOW = new Date('2026-07-10T12:00:00.000Z');
@@ -44,7 +47,11 @@ describe('CreatePaymentUseCase', () => {
     gateway = new FakePaymentGateway();
     clock = new FixedClock(NOW);
     const idGenerator = new SequentialIdGenerator();
-    const finalize = new FinalizeTransactionUseCase(unitOfWork, clock, idGenerator);
+    const finalize = new FinalizeTransactionUseCase(
+      unitOfWork,
+      clock,
+      idGenerator,
+    );
     useCase = new CreatePaymentUseCase(
       unitOfWork,
       gateway,
@@ -85,7 +92,9 @@ describe('CreatePaymentUseCase', () => {
       // 20.000.000 cents = 200.000 COP, exactly the free-delivery threshold.
       const transaction = await useCase.execute(command());
 
-      expect(transaction.baseFee.amountInCents).toBe(FeePolicy.BASE_FEE_IN_CENTS);
+      expect(transaction.baseFee.amountInCents).toBe(
+        FeePolicy.BASE_FEE_IN_CENTS,
+      );
       expect(transaction.deliveryFee.isZero()).toBe(true);
       expect(transaction.total.amountInCents).toBe(
         20_000_000 + FeePolicy.BASE_FEE_IN_CENTS,
@@ -110,9 +119,9 @@ describe('CreatePaymentUseCase', () => {
     it('persists the gateway transaction id so it can be reconciled later', async () => {
       const transaction = await useCase.execute(command());
 
-      expect(unitOfWork.transactionById(transaction.id).gatewayTransactionId).toBe(
-        'gw_txn_1',
-      );
+      expect(
+        unitOfWork.transactionById(transaction.id).gatewayTransactionId,
+      ).toBe('gw_txn_1');
     });
 
     it('never persists the card token, only the brand and last four digits', async () => {
@@ -129,7 +138,12 @@ describe('CreatePaymentUseCase', () => {
 
     it('sums multiple line items', async () => {
       unitOfWork.seedProducts(
-        aProduct({ id: 'prod_2', sku: 'MSE-002', priceInCents: 3_000_000, stock: 9 }),
+        aProduct({
+          id: 'prod_2',
+          sku: 'MSE-002',
+          priceInCents: 3_000_000,
+          stock: 9,
+        }),
       );
 
       const transaction = await useCase.execute(
@@ -160,7 +174,9 @@ describe('CreatePaymentUseCase', () => {
       const product = unitOfWork.productById('prod_1');
       expect(product.stock).toBe(3);
       expect(product.reservedStock).toBe(0);
-      expect(unitOfWork.deliveriesForTransaction(transaction.id)).toHaveLength(1);
+      expect(unitOfWork.deliveriesForTransaction(transaction.id)).toHaveLength(
+        1,
+      );
     });
 
     it('releases stock and assigns no delivery when the charge is already DECLINED', async () => {
@@ -177,20 +193,26 @@ describe('CreatePaymentUseCase', () => {
       const product = unitOfWork.productById('prod_1');
       expect(product.stock).toBe(5);
       expect(product.reservedStock).toBe(0);
-      expect(unitOfWork.deliveriesForTransaction(transaction.id)).toHaveLength(0);
+      expect(unitOfWork.deliveriesForTransaction(transaction.id)).toHaveLength(
+        0,
+      );
     });
   });
 
   describe('validation', () => {
     it('rejects an unknown product', async () => {
       await expect(
-        useCase.execute(command({ items: [{ productId: 'ghost', quantity: 1 }] })),
+        useCase.execute(
+          command({ items: [{ productId: 'ghost', quantity: 1 }] }),
+        ),
       ).rejects.toThrow(ProductNotFoundError);
     });
 
     it('rejects an order larger than the available stock', async () => {
       await expect(
-        useCase.execute(command({ items: [{ productId: 'prod_1', quantity: 6 }] })),
+        useCase.execute(
+          command({ items: [{ productId: 'prod_1', quantity: 6 }] }),
+        ),
       ).rejects.toThrow(InsufficientStockError);
     });
 
@@ -244,7 +266,9 @@ describe('CreatePaymentUseCase', () => {
   describe('idempotency', () => {
     it('returns the original transaction instead of charging twice', async () => {
       const first = await useCase.execute(command({ idempotencyKey: 'key-1' }));
-      const second = await useCase.execute(command({ idempotencyKey: 'key-1' }));
+      const second = await useCase.execute(
+        command({ idempotencyKey: 'key-1' }),
+      );
 
       expect(second.id).toBe(first.id);
       expect(gateway.chargeRequests).toHaveLength(1);
@@ -259,7 +283,9 @@ describe('CreatePaymentUseCase', () => {
 
     it('treats a different key as a different payment', async () => {
       const first = await useCase.execute(command({ idempotencyKey: 'key-1' }));
-      const second = await useCase.execute(command({ idempotencyKey: 'key-2' }));
+      const second = await useCase.execute(
+        command({ idempotencyKey: 'key-2' }),
+      );
 
       expect(second.id).not.toBe(first.id);
       expect(gateway.chargeRequests).toHaveLength(2);

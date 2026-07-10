@@ -29,12 +29,17 @@ export class FinalizeTransactionUseCase {
     statusMessage: string | null,
   ): Promise<Transaction> {
     return this.unitOfWork.run(async (repositories) => {
-      const transaction = await repositories.transactions.findById(transactionId);
+      const transaction =
+        await repositories.transactions.findById(transactionId);
       if (!transaction) {
         throw new TransactionNotFoundError(transactionId);
       }
 
-      const changed = transaction.settle(status, statusMessage, this.clock.now());
+      const changed = transaction.settle(
+        status,
+        statusMessage,
+        this.clock.now(),
+      );
       if (!changed) {
         return transaction;
       }

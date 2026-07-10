@@ -5,6 +5,8 @@ export class ListProductsUseCase {
   constructor(private readonly unitOfWork: UnitOfWork) {}
 
   async execute(): Promise<Product[]> {
-    return this.unitOfWork.run((repositories) => repositories.products.findAll());
+    return this.unitOfWork.run((repositories) =>
+      repositories.products.findAll(),
+    );
   }
 }

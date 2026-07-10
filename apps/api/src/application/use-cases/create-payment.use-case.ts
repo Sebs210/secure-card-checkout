@@ -136,7 +136,9 @@ export class CreatePaymentUseCase {
 
       const subtotal = items.reduce(
         (acc, item) =>
-          acc.add(Money.fromCents(item.unitPriceInCents).multiply(item.quantity)),
+          acc.add(
+            Money.fromCents(item.unitPriceInCents).multiply(item.quantity),
+          ),
         Money.zero(),
       );
       const fees = this.feePolicy.feesFor(subtotal);
