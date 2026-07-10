@@ -54,12 +54,7 @@ describe('SplashScreen', () => {
 describe('ProductCard', () => {
   it('shows the name and the formatted price', async () => {
     await render(
-      <ProductCard
-        product={keyboard}
-        quantityInCart={0}
-        onAdd={jest.fn()}
-        onOpen={jest.fn()}
-      />,
+      <ProductCard product={keyboard} quantityInCart={0} onAdd={jest.fn()} />,
     );
 
     expect(screen.getByText('Mechanical Keyboard')).toBeTruthy();
@@ -69,12 +64,7 @@ describe('ProductCard', () => {
   it('adds to the cart', async () => {
     const onAdd = jest.fn();
     await render(
-      <ProductCard
-        product={keyboard}
-        quantityInCart={0}
-        onAdd={onAdd}
-        onOpen={jest.fn()}
-      />,
+      <ProductCard product={keyboard} quantityInCart={0} onAdd={onAdd} />,
     );
 
     await fireEvent.press(screen.getByTestId('add-prod_keyboard'));
@@ -82,26 +72,41 @@ describe('ProductCard', () => {
     expect(onAdd).toHaveBeenCalled();
   });
 
+  // Tapping the card used to navigate to the cart, so tapping a product you had
+  // not added yet landed you on "Your cart is empty". Found by driving the app
+  // on a device, not by any test.
+  it('adds the product when the card body is tapped, not just the button', async () => {
+    const onAdd = jest.fn();
+    await render(
+      <ProductCard product={keyboard} quantityInCart={0} onAdd={onAdd} />,
+    );
+
+    await fireEvent.press(screen.getByTestId('product-prod_keyboard'));
+
+    expect(onAdd).toHaveBeenCalledTimes(1);
+  });
+
+  it('does nothing when a sold-out card is tapped', async () => {
+    const onAdd = jest.fn();
+    await render(
+      <ProductCard product={soldOut} quantityInCart={0} onAdd={onAdd} />,
+    );
+
+    await fireEvent.press(screen.getByTestId('product-prod_dock'));
+
+    expect(onAdd).not.toHaveBeenCalled();
+  });
+
   it('shows the quantity already in the cart instead of a plus', async () => {
     await render(
-      <ProductCard
-        product={keyboard}
-        quantityInCart={3}
-        onAdd={jest.fn()}
-        onOpen={jest.fn()}
-      />,
+      <ProductCard product={keyboard} quantityInCart={3} onAdd={jest.fn()} />,
     );
     expect(screen.getByText('3')).toBeTruthy();
   });
 
   it('badges a sold-out product and offers no add button', async () => {
     await render(
-      <ProductCard
-        product={soldOut}
-        quantityInCart={0}
-        onAdd={jest.fn()}
-        onOpen={jest.fn()}
-      />,
+      <ProductCard product={soldOut} quantityInCart={0} onAdd={jest.fn()} />,
     );
 
     expect(screen.getByTestId('sold-out-prod_dock')).toBeTruthy();
@@ -110,12 +115,7 @@ describe('ProductCard', () => {
 
   it('warns when stock is running low', async () => {
     await render(
-      <ProductCard
-        product={monitor}
-        quantityInCart={0}
-        onAdd={jest.fn()}
-        onOpen={jest.fn()}
-      />,
+      <ProductCard product={monitor} quantityInCart={0} onAdd={jest.fn()} />,
     );
     expect(screen.getByText('Only 2 left')).toBeTruthy();
   });
@@ -123,12 +123,7 @@ describe('ProductCard', () => {
   it('will not let the cart exceed the available stock', async () => {
     const onAdd = jest.fn();
     await render(
-      <ProductCard
-        product={monitor}
-        quantityInCart={2}
-        onAdd={onAdd}
-        onOpen={jest.fn()}
-      />,
+      <ProductCard product={monitor} quantityInCart={2} onAdd={onAdd} />,
     );
 
     await fireEvent.press(screen.getByTestId('add-prod_monitor'));

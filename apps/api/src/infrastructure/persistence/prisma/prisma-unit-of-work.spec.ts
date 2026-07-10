@@ -40,9 +40,27 @@ describe('PrismaUnitOfWork', () => {
 
     await unitOfWork.run(async () => undefined);
 
-    expect(transactionSpy).toHaveBeenCalledWith(expect.any(Function), {
-      isolationLevel: 'Serializable',
-    });
+    expect(transactionSpy).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.objectContaining({ isolationLevel: 'Serializable' }),
+    );
+  });
+
+  // Prisma waits 2 seconds by default. Neon scales its compute to zero, so the
+  // first query after an idle period has to wake it, and 2 seconds is not enough.
+  it('waits long enough for a serverless database to wake up', async () => {
+    transactionSpy.mockImplementation((work: (tx: unknown) => unknown) =>
+      work({}),
+    );
+
+    await unitOfWork.run(async () => undefined);
+
+    const options = transactionSpy.mock.calls[0][1] as {
+      maxWait: number;
+      timeout: number;
+    };
+    expect(options.maxWait).toBeGreaterThanOrEqual(10_000);
+    expect(options.timeout).toBeGreaterThanOrEqual(10_000);
   });
 
   it('hands the closure a repository context', async () => {

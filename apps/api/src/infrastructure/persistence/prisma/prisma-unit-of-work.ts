@@ -13,6 +13,19 @@ import { PrismaTransactionClient } from './prisma-client.types';
 const SERIALIZATION_FAILURE = 'P2034';
 const MAX_ATTEMPTS = 3;
 
+/**
+ * How long to wait for a connection before starting the transaction.
+ *
+ * Prisma's default is 2 seconds, which a serverless Postgres cannot meet: Neon
+ * scales its compute to zero, so the first query after an idle period has to
+ * wake it. That surfaced as `Unable to start a transaction in the given time` on
+ * the very first request to the deployed Lambda.
+ */
+const TRANSACTION_MAX_WAIT_MS = 20_000;
+
+/** How long the transaction itself may run before Postgres rolls it back. */
+const TRANSACTION_TIMEOUT_MS = 20_000;
+
 @Injectable()
 export class PrismaUnitOfWork implements UnitOfWork {
   private readonly logger = new Logger(PrismaUnitOfWork.name);
@@ -34,7 +47,11 @@ export class PrismaUnitOfWork implements UnitOfWork {
       try {
         return await this.prisma.$transaction(
           (tx) => work(buildRepositories(tx as PrismaTransactionClient)),
-          { isolationLevel: 'Serializable' },
+          {
+            isolationLevel: 'Serializable',
+            maxWait: TRANSACTION_MAX_WAIT_MS,
+            timeout: TRANSACTION_TIMEOUT_MS,
+          },
         );
       } catch (error) {
         if (!isSerializationFailure(error) || attempt === MAX_ATTEMPTS) {

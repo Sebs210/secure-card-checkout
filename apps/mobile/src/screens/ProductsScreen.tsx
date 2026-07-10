@@ -121,7 +121,6 @@ export function ProductsScreen({ onOpenCart }: ProductsScreenProps) {
                 }),
               )
             }
-            onOpen={onOpenCart}
           />
         )}
       />
