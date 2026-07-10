@@ -12,6 +12,7 @@ import {
   HandleGatewayEventUseCase,
 } from '../../application/use-cases/handle-gateway-event.use-case';
 import { ListProductsUseCase } from '../../application/use-cases/list-products.use-case';
+import { QuoteCartUseCase } from '../../application/use-cases/quote-cart.use-case';
 import { Product } from '../../domain/catalog/product';
 import { Transaction } from '../../domain/payment/transaction';
 import { TransactionStatus } from '../../domain/payment/transaction-status';
@@ -102,6 +103,7 @@ describe('HTTP layer', () => {
   let getPaymentStatus: { execute: jest.Mock };
   let handleGatewayEvent: { execute: jest.Mock };
   let getCheckoutSession: { execute: jest.Mock };
+  let quoteCart: { execute: jest.Mock };
 
   beforeEach(async () => {
     listProducts = { execute: jest.fn() };
@@ -109,6 +111,7 @@ describe('HTTP layer', () => {
     getPaymentStatus = { execute: jest.fn() };
     handleGatewayEvent = { execute: jest.fn() };
     getCheckoutSession = { execute: jest.fn() };
+    quoteCart = { execute: jest.fn() };
 
     const moduleRef = await Test.createTestingModule({
       controllers: [
@@ -124,6 +127,7 @@ describe('HTTP layer', () => {
         { provide: GetPaymentStatusUseCase, useValue: getPaymentStatus },
         { provide: HandleGatewayEventUseCase, useValue: handleGatewayEvent },
         { provide: GetCheckoutSessionUseCase, useValue: getCheckoutSession },
+        { provide: QuoteCartUseCase, useValue: quoteCart },
       ],
     }).compile();
 
@@ -203,6 +207,47 @@ describe('HTTP layer', () => {
         .expect(200);
 
       expect(response.body.publicKey).toBe('pub_test');
+    });
+  });
+
+  describe('POST /checkout/quote', () => {
+    it('prices the cart without reserving stock', async () => {
+      quoteCart.execute.mockResolvedValue({
+        subtotalInCents: 42_990_000,
+        baseFeeInCents: 150_000,
+        deliveryFeeInCents: 800_000,
+        totalInCents: 43_940_000,
+        currency: 'COP',
+      });
+
+      const response = await request(app.getHttpServer())
+        .post('/checkout/quote')
+        .send({ items: [{ productId: 'prod_1', quantity: 1 }] })
+        .expect(200);
+
+      expect(response.body.totalInCents).toBe(43_940_000);
+    });
+
+    it('accepts an empty cart', async () => {
+      quoteCart.execute.mockResolvedValue({
+        subtotalInCents: 0,
+        baseFeeInCents: 150_000,
+        deliveryFeeInCents: 800_000,
+        totalInCents: 950_000,
+        currency: 'COP',
+      });
+
+      await request(app.getHttpServer())
+        .post('/checkout/quote')
+        .send({ items: [] })
+        .expect(200);
+    });
+
+    it('rejects a malformed line', async () => {
+      await request(app.getHttpServer())
+        .post('/checkout/quote')
+        .send({ items: [{ productId: 'prod_1', quantity: 0 }] })
+        .expect(400);
     });
   });
 

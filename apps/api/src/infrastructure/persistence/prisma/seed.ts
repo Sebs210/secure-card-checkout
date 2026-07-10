@@ -71,7 +71,9 @@ async function main(): Promise<void> {
     throw new Error('DATABASE_URL is required to seed the catalog');
   }
 
-  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+  const prisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString }),
+  });
 
   for (const product of PRODUCTS) {
     // Upsert leaves reservedStock alone: re-seeding must not orphan the units
