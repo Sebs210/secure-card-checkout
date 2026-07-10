@@ -67,7 +67,9 @@ export class FakePaymentGateway implements PaymentGateway {
     return this.chargeResult;
   }
 
-  async fetchTransaction(gatewayTransactionId: string): Promise<GatewayTransaction> {
+  async fetchTransaction(
+    gatewayTransactionId: string,
+  ): Promise<GatewayTransaction> {
     this.fetchedTransactionIds.push(gatewayTransactionId);
     if (this.fetchTransactionError) {
       throw this.fetchTransactionError;

@@ -57,7 +57,9 @@ export class InMemoryUnitOfWork implements UnitOfWork {
       .map((snapshot) => Delivery.rehydrate(snapshot));
   }
 
-  async run<T>(work: (repositories: RepositoryContext) => Promise<T>): Promise<T> {
+  async run<T>(
+    work: (repositories: RepositoryContext) => Promise<T>,
+  ): Promise<T> {
     this.runCount += 1;
     return work({
       products: this.productRepository(),
@@ -69,7 +71,9 @@ export class InMemoryUnitOfWork implements UnitOfWork {
   private productRepository(): ProductRepository {
     return {
       findAll: async () =>
-        [...this.products.values()].map((snapshot) => Product.rehydrate(snapshot)),
+        [...this.products.values()].map((snapshot) =>
+          Product.rehydrate(snapshot),
+        ),
       findByIds: async (ids) =>
         ids
           .map((id) => this.products.get(id))
@@ -102,7 +106,9 @@ export class InMemoryUnitOfWork implements UnitOfWork {
       findByReference: async (reference) =>
         find((snapshot) => snapshot.reference === reference),
       findByGatewayTransactionId: async (gatewayTransactionId) =>
-        find((snapshot) => snapshot.gatewayTransactionId === gatewayTransactionId),
+        find(
+          (snapshot) => snapshot.gatewayTransactionId === gatewayTransactionId,
+        ),
       findByIdempotencyKey: async (key) => {
         const transactionId = this.idempotencyKeys.get(key);
         return transactionId

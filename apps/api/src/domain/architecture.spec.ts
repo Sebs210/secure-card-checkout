@@ -26,7 +26,9 @@ function collectTypeScriptFiles(dir: string): string[] {
     if (statSync(fullPath).isDirectory()) {
       return collectTypeScriptFiles(fullPath);
     }
-    return entry.endsWith('.ts') && !entry.endsWith('.spec.ts') ? [fullPath] : [];
+    return entry.endsWith('.ts') && !entry.endsWith('.spec.ts')
+      ? [fullPath]
+      : [];
   });
 }
 
@@ -56,7 +58,8 @@ describe('domain layer boundary', () => {
     const outwardImports = imports.filter(
       (moduleId) =>
         moduleId.startsWith('.') &&
-        (moduleId.includes('infrastructure') || moduleId.includes('application')),
+        (moduleId.includes('infrastructure') ||
+          moduleId.includes('application')),
     );
     expect(outwardImports).toEqual([]);
   });

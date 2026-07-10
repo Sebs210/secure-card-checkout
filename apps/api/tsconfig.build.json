@@ -1,4 +1,20 @@
 {
   "extends": "./tsconfig.json",
-  "exclude": ["node_modules", "test", "dist", "**/*spec.ts"]
+  "compilerOptions": {
+    // Pin the root so `prisma.config.ts`, which lives outside src/, cannot push
+    // the emitted tree down into dist/src/.
+    "rootDir": "./src",
+    // nest-cli deletes dist/ but leaves the .tsbuildinfo behind, after which an
+    // incremental tsc believes it is up to date and emits nothing at all.
+    "incremental": false
+  },
+  "include": ["src/**/*"],
+  "exclude": [
+    "node_modules",
+    "test",
+    "dist",
+    "**/*spec.ts",
+    "prisma.config.ts",
+    "prisma/**/*"
+  ]
 }

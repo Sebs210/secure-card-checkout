@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: checkout
+      POSTGRES_PASSWORD: checkout
+      POSTGRES_DB: checkout
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U checkout -d checkout']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ./apps/api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://checkout:checkout@postgres:5432/checkout?schema=public
+      PAYMENT_API_URL: ${PAYMENT_API_URL}
+      PAYMENT_PUBLIC_KEY: ${PAYMENT_PUBLIC_KEY}
+      PAYMENT_PRIVATE_KEY: ${PAYMENT_PRIVATE_KEY}
+      PAYMENT_INTEGRITY_SECRET: ${PAYMENT_INTEGRITY_SECRET}
+      PAYMENT_EVENTS_SECRET: ${PAYMENT_EVENTS_SECRET}
+      GATEWAY_TIMEOUT_MS: 10000
+      CORS_ORIGINS: '*'
+    ports:
+      - '3000:3000'
+
+volumes:
+  postgres-data:

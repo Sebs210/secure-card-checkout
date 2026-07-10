@@ -1,0 +1,93 @@
+// Persistence schema. It is an implementation detail of the infrastructure
+// layer: the domain never imports anything generated from this file.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/infrastructure/persistence/prisma/generated"
+  moduleFormat = "cjs"
+  runtime      = "nodejs"
+}
+
+// Prisma 7 ships a query compiler instead of a Rust engine, so the connection
+// is opened by a driver adapter at runtime and the URL lives in prisma.config.ts.
+// A welcome side effect: no native engine binary to ship to Lambda.
+datasource db {
+  provider = "postgresql"
+}
+
+model Product {
+  id            String @id
+  sku           String @unique
+  name          String
+  description   String
+  imageUrl      String
+  priceInCents  Int
+
+  /// Units physically in the warehouse.
+  stock         Int
+  /// Units held by transactions that have not settled yet. Never exceeds stock.
+  reservedStock Int    @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("products")
+}
+
+model Transaction {
+  id                 String    @id
+  /// Sent to the gateway and hashed into the integrity signature. Unique.
+  reference          String    @unique
+  status             String
+  statusMessage      String?
+
+  subtotalInCents    Int
+  baseFeeInCents     Int
+  deliveryFeeInCents Int
+  totalInCents       Int
+
+  /// Immutable snapshots taken at checkout time. Stored as JSON on purpose: a
+  /// later edit to a product's name or price must never rewrite history.
+  items              Json
+  customer           Json
+  deliveryAddress    Json
+  card               Json
+
+  gatewayTransactionId String? @unique
+
+  createdAt   DateTime
+  finalizedAt DateTime?
+
+  delivery        Delivery?
+  idempotencyKeys IdempotencyKey[]
+
+  @@index([status])
+  @@map("transactions")
+}
+
+model Delivery {
+  id            String @id
+  transactionId String @unique
+  transaction   Transaction @relation(fields: [transactionId], references: [id])
+
+  status   String
+  customer Json
+  address  Json
+  items    Json
+
+  createdAt DateTime
+
+  @@map("deliveries")
+}
+
+/// Makes POST /payments safe to retry: the same key always yields the same
+/// transaction instead of a second charge.
+model IdempotencyKey {
+  key           String @id
+  transactionId String
+  transaction   Transaction @relation(fields: [transactionId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@map("idempotency_keys")
+}

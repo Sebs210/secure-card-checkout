@@ -21,11 +21,15 @@ const makeProduct = (overrides: Partial<ProductSnapshot> = {}): Product =>
 describe('Product', () => {
   describe('rehydrate', () => {
     it('rejects negative stock', () => {
-      expect(() => makeProduct({ stock: -1 })).toThrow(InvalidStockOperationError);
+      expect(() => makeProduct({ stock: -1 })).toThrow(
+        InvalidStockOperationError,
+      );
     });
 
     it('rejects fractional stock', () => {
-      expect(() => makeProduct({ stock: 1.5 })).toThrow(InvalidStockOperationError);
+      expect(() => makeProduct({ stock: 1.5 })).toThrow(
+        InvalidStockOperationError,
+      );
     });
 
     it('rejects negative reserved stock', () => {
@@ -43,7 +47,9 @@ describe('Product', () => {
 
   describe('availableStock', () => {
     it('is physical stock minus what is already reserved', () => {
-      expect(makeProduct({ stock: 10, reservedStock: 4 }).availableStock).toBe(6);
+      expect(makeProduct({ stock: 10, reservedStock: 4 }).availableStock).toBe(
+        6,
+      );
     });
 
     it('reports sold out when everything is reserved', () => {
@@ -162,7 +168,9 @@ describe('Product', () => {
     });
 
     it('rejects a non-positive quantity', () => {
-      expect(() => makeProduct().totalFor(0)).toThrow(InvalidStockOperationError);
+      expect(() => makeProduct().totalFor(0)).toThrow(
+        InvalidStockOperationError,
+      );
     });
   });
 
