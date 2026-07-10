@@ -13,8 +13,54 @@ payment provider's sandbox, and assigns the delivery.
 
 ---
 
+## Evaluating this submission
+
+Three ways to check it, from zero setup to full local build.
+
+**1. Look — no install needed.** The seven screens, captured on an emulator
+running the shipped APK against the live cloud backend:
+
+| 1. Splash | 2. Products | 3. Cart | 4. Checkout |
+|:---:|:---:|:---:|:---:|
+| ![Splash](docs/screenshots/1-splash.png) | ![Products](docs/screenshots/2-products.png) | ![Cart](docs/screenshots/3-cart.png) | ![Checkout](docs/screenshots/4-checkout.png) |
+
+| 5. Card backdrop (VISA detected) | 6. Payment summary | 7. Approved |
+|:---:|:---:|:---:|
+| ![Card](docs/screenshots/5-card-backdrop.png) | ![Summary](docs/screenshots/6-summary-backdrop.png) | ![Result](docs/screenshots/7-result-approved.png) |
+
+**2. Try the live API — no install needed.** The backend is deployed and
+answering right now:
+
+- Swagger UI: **https://icd2dubh55.execute-api.us-east-1.amazonaws.com/docs**
+- `GET /products`, `POST /checkout/quote`, `POST /payments`, `GET /payments/{id}`
+
+**3. Run the app.** Install the signed APK on an Android phone or emulator — it
+talks to the live API above, so no backend setup is needed:
+
+```
+artifacts/app-release.apk        (Android 7.0+, ~66 MB)
+```
+
+Then walk the flow with the sandbox test cards:
+
+| Card number | Result |
+|---|---|
+| `4242 4242 4242 4242` | **Approved** |
+| `4111 1111 1111 1111` | **Declined** (unhappy path → toast) |
+| any expiry in the future, any 3-digit CVV | accepted by the sandbox |
+
+Full build-and-run instructions are under [Running it](#running-it).
+
+> **A note on the live URL.** The AWS account hosting it is on a 6-month Free
+> Plan that closes in late July 2026, so the URL is up for the evaluation window.
+> If it ever stops answering, everything runs locally in minutes — or redeploys
+> with one script in `apps/api/deploy/`.
+
+---
+
 ## Table of contents
 
+- [Evaluating this submission](#evaluating-this-submission)
 - [What it does](#what-it-does)
 - [Running it](#running-it)
 - [Test results](#test-results)
