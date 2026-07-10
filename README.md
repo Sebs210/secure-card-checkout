@@ -8,7 +8,7 @@ payment provider's sandbox, and assigns the delivery.
 |---|---|
 | **Backend** | NestJS 11 · TypeScript 5.9 · Prisma 7 · PostgreSQL 17 · hexagonal architecture |
 | **Mobile** | React Native 0.86 · React 19.2 · Redux Toolkit · encrypted persistence |
-| **Tests** | **659 tests.** API 99.53% statements · Mobile 96.78% statements |
+| **Tests** | **660 tests.** API 99.53% statements · Mobile 96.78% statements |
 | **Deployment** | AWS Lambda + API Gateway + Neon Postgres, live and verified end to end |
 
 ---
@@ -131,7 +131,7 @@ A real project would inject the signing credentials from a CI secret store.
 
 Both thresholds are set to 80% and enforced. Reproduce with `npm run test:cov`.
 
-### Backend — 310 tests, 22 suites
+### Backend — 311 tests, 22 suites
 
 ```
 -----------------------------------|---------|----------|---------|---------|
@@ -152,7 +152,7 @@ All files                          |   99.53 |    90.98 |     100 |   99.51 |
  infrastructure/system             |     100 |      100 |     100 |     100 |
 -----------------------------------|---------|----------|---------|---------|
 Test Suites: 22 passed, 22 total
-Tests:       310 passed, 310 total
+Tests:       311 passed, 311 total
 ```
 
 Every use case and every domain entity is at 100%. The whole business flow runs
