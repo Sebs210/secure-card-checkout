@@ -1,0 +1,56 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# builds
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# env / secrets — NEVER commit real keys
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# editors
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# react native / android
+apps/mobile/android/.gradle/
+apps/mobile/android/app/build/
+apps/mobile/android/build/
+apps/mobile/android/local.properties
+apps/mobile/android/.cxx/
+apps/mobile/ios/Pods/
+apps/mobile/ios/build/
+apps/mobile/.bundle/
+*.keystore
+!apps/mobile/android/app/debug.keystore
+!apps/mobile/android/app/release.keystore
+
+# metro
+.metro-health-check*
+apps/mobile/vendor/
+
+# prisma
+apps/api/prisma/*.db
+
+# lambda deploy artifacts
+apps/api/lambda-build/
+apps/api/function.zip
