@@ -32,9 +32,18 @@ export function RootNavigator() {
 
   // The payment lifecycle drives navigation, not the other way round. A payment
   // that settles while the app is backgrounded still lands on the result screen.
+  //
+  // The second branch matters as much as the first: submitPayment.pending moves
+  // the step to PROCESSING, which sends us to Result. If the charge is then
+  // rejected, the step falls back to SUMMARY, and without this the user is
+  // stranded on a Result screen that has no payment to show.
   useEffect(() => {
     if (step === 'PROCESSING' || step === 'RESULT') {
       navigationRef.current?.navigate('Result');
+      return;
+    }
+    if (step === 'CARD' || step === 'SUMMARY') {
+      navigationRef.current?.navigate('Checkout');
     }
   }, [step]);
 

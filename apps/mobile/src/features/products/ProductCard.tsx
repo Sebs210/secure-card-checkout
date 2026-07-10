@@ -23,14 +23,19 @@ export interface ProductCardProps {
   product: Product;
   quantityInCart: number;
   onAdd: () => void;
-  onOpen: () => void;
 }
 
+/**
+ * The whole card adds the product, not just the round button.
+ *
+ * It used to navigate to the cart instead, which meant tapping a product you
+ * had not added yet landed you on "Your cart is empty" — found by driving the
+ * app on a device, not by any test.
+ */
 export function ProductCard({
   product,
   quantityInCart,
   onAdd,
-  onOpen,
 }: ProductCardProps) {
   const { width } = useWindowDimensions();
   const canAdd = !product.isSoldOut && quantityInCart < product.availableStock;
@@ -38,13 +43,15 @@ export function ProductCard({
   return (
     <Pressable
       testID={`product-${product.id}`}
-      onPress={onOpen}
+      onPress={canAdd ? onAdd : undefined}
+      disabled={!canAdd}
       accessibilityRole="button"
       accessibilityLabel={`${product.name}, ${formatCop(product.priceInCents)}`}
+      accessibilityHint={canAdd ? 'Adds one unit to the cart' : undefined}
       style={({ pressed }) => [
         styles.card,
         elevation.card,
-        pressed && styles.pressed,
+        pressed && canAdd && styles.pressed,
       ]}
     >
       <ProductArtwork artwork={product.imageUrl} size={scaleSize(84, width)} />
