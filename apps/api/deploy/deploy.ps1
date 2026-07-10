@@ -22,6 +22,10 @@
 #>
 param(
   [Parameter(Mandatory = $true)][string]$DatabaseUrl,
+  # Migrations must not go through PgBouncer: it rewrites the session state that
+  # Prisma's DDL depends on. Neon's direct host is the pooled one minus `-pooler`.
+  [string]$MigrationDatabaseUrl,
+  [switch]$SkipMigrations,
   [string]$FunctionName = 'secure-card-checkout-api',
   [string]$Region = 'us-east-1',
   [string]$RoleName = 'secure-card-checkout-api-role',
@@ -36,7 +40,27 @@ Push-Location $ApiRoot
 
 function Step($message) { Write-Host "`n==> $message" -ForegroundColor Cyan }
 
+<#
+  Windows PowerShell 5.1 turns every stderr line from a native executable into a
+  terminating error when $ErrorActionPreference is 'Stop'. npx, prisma and the
+  AWS CLI all write progress to stderr, so they must be run with the preference
+  relaxed and their real exit code checked instead.
+#>
+function Invoke-Native {
+  param([Parameter(Mandatory)][scriptblock]$Command, [switch]$Quiet)
+
+  $previous = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try {
+    if ($Quiet) { & $Command 2>&1 | Out-Null } else { & $Command 2>&1 | ForEach-Object { "    $_" } }
+    if ($LASTEXITCODE -ne 0) { throw "Command failed with exit code ${LASTEXITCODE}: $Command" }
+  } finally {
+    $ErrorActionPreference = $previous
+  }
+}
+
 try {
+  $ErrorActionPreference = 'Continue'   # the AWS CLI writes progress to stderr
   $accountId = (aws sts get-caller-identity --query Account --output text)
   Step "Deploying to account $accountId in $Region"
 
@@ -50,14 +74,16 @@ try {
 
   # ------------------------------------------------------------------- build
   Step 'Building and generating the Prisma client'
-  npx prisma generate | Out-Null
-  npm run build | Out-Null
+  Invoke-Native { npx prisma generate } -Quiet
+  Invoke-Native { npm run build } -Quiet
   if (-not (Test-Path 'dist/lambda.js')) { throw 'dist/lambda.js was not emitted' }
 
-  Step 'Applying database migrations'
-  $env:DATABASE_URL = $DatabaseUrl
-  npx prisma migrate deploy
-  node dist/infrastructure/persistence/prisma/seed
+  if (-not $SkipMigrations) {
+    Step 'Applying database migrations and seeding the catalog'
+    $env:DATABASE_URL = if ($MigrationDatabaseUrl) { $MigrationDatabaseUrl } else { $DatabaseUrl }
+    Invoke-Native { npx prisma migrate deploy }
+    Invoke-Native { node dist/infrastructure/persistence/prisma/seed }
+  }
 
   # --------------------------------------------------------------- package
   Step 'Packaging (production dependencies only)'
@@ -69,15 +95,42 @@ try {
   Copy-Item 'package-lock.json' "$stage/package-lock.json"
 
   Push-Location $stage
-  npm ci --omit=dev --ignore-scripts | Out-Null
+  Invoke-Native { npm ci --omit=dev --ignore-scripts } -Quiet
   Pop-Location
+
+  <#
+    `npm ci --omit=dev` still installs 365 MB, which is past Lambda's 250 MB
+    unzipped ceiling. Prisma 7's client drags its CLI in, and the CLI drags in
+    Prisma Studio, a Postgres-in-WASM (@electric-sql), Effect, chart.js and
+    TypeScript. None of it runs at request time.
+
+    Pruning takes the package to 178 MB unzipped / 48 MB zipped. Verified by
+    booting the pruned tree against Neon and hitting /products and
+    /checkout/quote before ever uploading it.
+  #>
+  Step 'Pruning development-only packages from the runtime tree'
+  $prunable = @(
+    'prisma', 'typescript', 'effect', 'react-dom', 'chart.js',
+    '@prisma/studio-core', '@prisma/dev', '@prisma/config', '@prisma/fetch-engine',
+    '@electric-sql'
+  )
+  foreach ($name in $prunable) {
+    $path = Join-Path $stage "node_modules/$name"
+    if (Test-Path $path) { Remove-Item $path -Recurse -Force }
+  }
+  $unzippedMb = [math]::Round((Get-ChildItem $stage -Recurse -File |
+      Measure-Object -Property Length -Sum).Sum / 1MB, 0)
+  Write-Host "    unzipped = $unzippedMb MB (Lambda's ceiling is 250 MB)"
+  if ($unzippedMb -gt 250) { throw 'Package exceeds the unzipped limit.' }
 
   $zipPath = Join-Path $ApiRoot 'function.zip'
   if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
   Compress-Archive -Path "$stage/*" -DestinationPath $zipPath -CompressionLevel Optimal
   $zipMb = [math]::Round((Get-Item $zipPath).Length / 1MB, 1)
   Write-Host "    function.zip = $zipMb MB (Lambda's zip limit is 50 MB)"
-  if ($zipMb -gt 50) { throw "Package is too large for a direct zip upload." }
+  if ($zipMb -gt 50) {
+    throw "function.zip is $zipMb MB. Direct upload caps at 50 MB; upload via S3 instead."
+  }
 
   # ------------------------------------------------------------------- role
   Step "Ensuring the execution role $RoleName exists"
