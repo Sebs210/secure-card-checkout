@@ -79,7 +79,7 @@ android {
 
     namespace "com.mobile"
     defaultConfig {
-        applicationId "com.mobile"
+        applicationId "co.securecardcheckout.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
@@ -92,16 +92,25 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        // The credentials live in gradle.properties and the keystore is committed
+        // on purpose: this is a take-home exercise, not a store listing. A real
+        // release would read them from the CI secret store and never commit the
+        // keystore at all.
+        release {
+            storeFile file(SECURE_CHECKOUT_STORE_FILE)
+            storePassword SECURE_CHECKOUT_STORE_PASSWORD
+            keyAlias SECURE_CHECKOUT_KEY_ALIAS
+            keyPassword SECURE_CHECKOUT_KEY_PASSWORD
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.release
             minifyEnabled enableProguardInReleaseBuilds
+            shrinkResources enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
     }
