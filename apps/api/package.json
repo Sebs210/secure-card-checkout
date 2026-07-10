@@ -17,7 +17,7 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate deploy",
     "prisma:migrate:dev": "prisma migrate dev",
-    "prisma:seed": "ts-node prisma/seed.ts",
+    "prisma:seed": "npm run build && node dist/infrastructure/persistence/prisma/seed",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
@@ -97,7 +97,8 @@
       "!**/testing/**",
       "!**/generated/**",
       "!infrastructure/persistence/prisma/prisma.service.ts",
-      "!infrastructure/persistence/prisma/prisma-client.types.ts"
+      "!infrastructure/persistence/prisma/prisma-client.types.ts",
+      "!**/seed.ts"
     ],
     "coveragePathIgnorePatterns": [
       "/node_modules/",

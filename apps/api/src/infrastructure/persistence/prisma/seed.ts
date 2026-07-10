@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../src/infrastructure/persistence/prisma/generated/client';
+import { PrismaClient } from './generated/client';
 
 /**
  * Prices are in cents of COP: 4.299.000 cents = 42.990 COP.
